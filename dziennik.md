@@ -36,3 +36,5 @@ Utworzyłam środowisko `qc` na podstawie pliku `qc-env.yml` i sprawdziłam wers
 Wyeksportowałam środowisko z flagą `--from-history` do pliku `qc-from-history.yml`. Porównanie wykazało, że w pliku `qc-env.yml` jawnie zdefiniowałam **3 pakiety**, natomiast pełny eksport środowiska (`mamba env export -n qc | wc -l`) ma **152 linie**, co pokazuje, ile dodatkowych zależności (m.in. Python, Java i biblioteki systemowe) `mamba` dobrała automatycznie.
 
 Następnie utworzyłam plik `seqkit-env.yml` z pakietem `seqkit=2`, zbudowałam środowisko `seqkit` (`seqkit v2.14.0`), sprawdziłam statystyki pliku `mini.fq` za pomocą `seqkit stats` (3 sekwencje DNA, łącznie 87 pz, długość każdej 29 pz), a na koniec usunęłam środowisko poleceniem `mamba env remove -n seqkit`.
+## Dostęp SSH do BEM2 (Ćwiczenie 1.5)
+Skonfigurowałam wpis `Host bem2` (użytkownik `wikkow3886`, host `ui.wcss.pl`) w pliku `~/.ssh/config` z użyciem klucza `~/.ssh/id_ed25519`. Dostęp SSH działa poprawnie, utworzyłam katalog `~/analiza2026` na klastrze.
