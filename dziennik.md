@@ -84,3 +84,44 @@ W ramach Bloku 2 pracowałam na referencyjnym zestawie danych RNA-seq z projektu
 Przed uruchomieniem narzędzi sprawdziłam poleceniami powłoki liczbę i długość odczytów w plikach FASTQ, zgodność identyfikatorów par R1 i R2, długość oraz udział zasad `N` w `22.fa`, zakres długości transkryptów w `ERCC92.fa`, strukturę anotacji w `22.gtf` i `ERCC92.gtf` oraz kodowanie jakości Phred+33.
 
 Cały proces kontroli jakości i przycinania zautomatyzowałam w skrypcie `blok2/skrypty/qc.sh`. W programie `fastp` zastosowałam automatyczne wykrywanie adapterów dla par (`--detect_adapter_for_pe`), przycinanie końców 3' poniżej średniej jakości Q20 (`--cut_tail --cut_mean_quality 20`), próg jakości pojedynczej zasady Q20 (`--qualified_quality_phred 20`) oraz odrzucanie odczytów krótszych niż 50 zasad (`--length_required 50`).
+# Blok 3
+
+## Ćwiczenie 3.1 - środowisko 'align'
+Aktywowałam środowisko conda `align` (`mamba activate align`), sprawdziłam wersje zainstalowanych narzędzi oraz utworzyłam katalogi `blok3/skrypty` i `blok3/raporty` w repozytorium:
+- `hisat2`: 2.2.3
+- `samtools`: 1.25
+## Ćwiczenie 3.2 - połączenie referencji i indeksy HISAT2
+Połączyłam sekwencje referencyjne `22.fa` i `ERCC92.fa` do pliku `genome.fa` (93 sekwencje: chromosom 22 oraz 92 transkrypty ERCC) oraz pliki anotacji `22.gtf` i `ERCC92.gtf` do `genes.gtf`. Z anotacji wyekstrahowałam znane miejsca splicingu i eksony, a następnie zbudowałam indeks HISAT2 (`~/analiza2026/wyniki/blok3/refs/genome`):
+- Liczba linii w `genes.ss`: 7605
+- Liczba linii w `genes.exon`: 6603
+- Rozmiar katalogu `wyniki/blok3/refs/`: 156 MB
+
+## Ćwiczenie 3.3 – mapowanie próbki `HBR_1`
+Zmapowałam przycięte odczyty próbki `HBR_1` programem HISAT2 (`--dta`) i posortowałam wynik za pomocą `samtools sort`:
+- Liczba par odczytów na wejściu: 117 079 par (234 158 odczytów pierwotnych)
+- Odsetek zmapowanych odczytów: 99,92% (w logu HISAT2: 99.92% overall alignment rate; w `flagstat`: 233 972 z 234 158 odczytów pierwotnych, czyli 99,92%, oraz 236 247 z 236 433 wszystkich rekordów, tj. 99,92%)
+- Odsetek properly paired: 99,86% (233 824 odczyty / 116 912 par w `flagstat`, co odpowiada sumie par zmapowanych zgodnie w logu HISAT2: 116 188 unikalnie + 724 wielokrotnie = 116 912 par, czyli 99,86%)
+
+Liczby z logu HISAT2 i z `samtools flagstat` w pełni do siebie pasują: HISAT2 podaje statystyki dla par wejściowych (117 079), natomiast `flagstat` zlicza pojedyncze odczyty (2 × 117 079 = 234 158 odczytów pierwotnych plus 2275 dopasowań wtórnych/secondary dla odczytów wielokrotnie mapujących się, co daje 236 433 rekordy w pliku BAM).
+
+## Ćwiczenie 3.4 – odczyty z intronami w pliku `HBR_1.bam`
+1. Trzy przykładowe odczyty zawierające przerwę intronową (`N` w polu CIGAR):
+  - `chr22:15784998`, CIGAR: `60M2114N40M`
+  - `chr22:15785022`, CIGAR: `36M3527N64M`
+  - `chr22:15788613`, CIGAR: `87M120N13M`
+2. Całkowita liczba rekordów w `HBR_1.bam` z `N` w polu CIGAR: 23 444.
+3. Zakres długości przerw `N` w pierwszej setce takich odczytów: od 82 pz (najkrótsza) do 19 720 pz (najdłuższa).
+
+## Ćwiczenie 3.5 – mapowanie wszystkich próbek (`mapuj.sh`) i MultiQC
+Napisałam i uruchomiłam skrypt `blok3/skrypty/mapuj.sh` mapujący wszystkie sześć przyciętych bibliotek programem HISAT2 oraz generujący statystyki `samtools flagstat` i `samtools stats`. Na podstawie logów wygenerowałam zbiorczy raport `multiqc_mapowanie.html` i zapisałam go w `blok3/raporty/`. Szczegółowe zestawienie wyników umieściłam w pliku `blok3/wnioski_mapowanie.md`.
+
+## Ćwiczenie 3.6 – weryfikacja odczytu przecinającego intron
+W pliku `HBR_1.bam` zidentyfikowałam odczyt `HWI-ST718_146963544:7:2306:13698:25729` (chr22:15784998, CIGAR `60M2114N40M`) mapujący się na granicy ekson–intron w obrębie genu `DUXAP8`. Opis umieściłam w `blok3/wnioski_mapowanie.md`.
+
+## Ćwiczenie 3.7 – weryfikacja odtwarzalności i podsumowanie Bloku 3
+Usunęłam katalog `~/analiza2026/wyniki/blok3/bam` z zachowaniem wcześniej wygenerowanego indeksu i ponownie uruchomiłam skrypt `blok3/skrypty/mapuj.sh` — wszystkie sześć plików BAM oraz ich indeksy `.bai` zostały poprawnie odtworzone (łącznie 136 MB).
+
+Podsumowanie etapu mapowania:
+- Wejście: przycięte parowane odczyty FASTQ z Bloku 2 (`*_R1.trim.fq.gz` i `*_R2.trim.fq.gz` dla próbek HBR_1–3 i UHR_1–3), sekwencje referencyjne chromosomu 22 oraz 92 kontrolnych transkryptów ERCC (`22.fa`, `ERCC92.fa`) i odpowiadające im pliki anotacji (`22.gtf`, `ERCC92.gtf`).
+- Budowa indeksu: połączyłam pliki FASTA w `genome.fa` (93 sekwencje) oraz pliki GTF w `genes.gtf`, wyekstrahowałam znane miejsca splicingu (`genes.ss`) i eksony (`genes.exon`), a następnie zbudowałam indeks HISAT2 (`genome.*.ht2`) z wykorzystaniem tych anotacji.
+- Ocena jakości mapowania: sprawdziłam metryki w logach HISAT2 (`overall alignment rate` powyżej 99,89% dla wszystkich próbek), raportach `samtools flagstat` (`properly paired` od 99,64% do 99,87%) i `samtools stats`, wygenerowałam zbiorczy raport `multiqc_mapowanie.html` oraz zweryfikowałam obecność poprawnie zamapowanych odczytów przecinających introny (operacja `N` w polu CIGAR).
