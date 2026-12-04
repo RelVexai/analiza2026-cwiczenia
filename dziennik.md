@@ -125,3 +125,17 @@ Podsumowanie etapu mapowania:
 - Wejście: przycięte parowane odczyty FASTQ z Bloku 2 (`*_R1.trim.fq.gz` i `*_R2.trim.fq.gz` dla próbek HBR_1–3 i UHR_1–3), sekwencje referencyjne chromosomu 22 oraz 92 kontrolnych transkryptów ERCC (`22.fa`, `ERCC92.fa`) i odpowiadające im pliki anotacji (`22.gtf`, `ERCC92.gtf`).
 - Budowa indeksu: połączyłam pliki FASTA w `genome.fa` (93 sekwencje) oraz pliki GTF w `genes.gtf`, wyekstrahowałam znane miejsca splicingu (`genes.ss`) i eksony (`genes.exon`), a następnie zbudowałam indeks HISAT2 (`genome.*.ht2`) z wykorzystaniem tych anotacji.
 - Ocena jakości mapowania: sprawdziłam metryki w logach HISAT2 (`overall alignment rate` powyżej 99,89% dla wszystkich próbek), raportach `samtools flagstat` (`properly paired` od 99,64% do 99,87%) i `samtools stats`, wygenerowałam zbiorczy raport `multiqc_mapowanie.html` oraz zweryfikowałam obecność poprawnie zamapowanych odczytów przecinających introny (operacja `N` w polu CIGAR).
+
+## Ćwiczenie 3.8 – samodzielne mapowanie programem STAR
+Utworzyłam plik konfiguracyjny `blok3/star-env.yml`, zbudowałam i aktywowałam środowisko conda `star` oraz sprawdziłam wersje narzędzi:
+- Nazwa środowiska: `star`
+- `STAR`: 2.7.10b
+- `samtools`: 1.25
+
+Parametry indeksu STAR (`~/analiza2026/wyniki/blok3/star_index`):
+- Referencja: połączone `genome.fa` i `genes.gtf` (chr22 + ERCC92), aby zachować spójność i pełną porównywalność z wynikami HISAT2 oraz uwzględnić transkrypty kontrolne ERCC.
+- `--sjdbOverhang 99`: po przycięciu programem `fastp` długości odczytów mieszczą się w przedziale 50–100 pz, więc dla maksymalnej długości 100 pz przyjęłam $100 - 1 = 99$.
+- `--genomeSAindexNbases 11`: długość połączonej referencji wynosi $L = 50\,901\,224\text{ pz}$, co daje $\min(14, \log_2(L)/2 - 1) = 11,8006$, czyli 11 po odrzuceniu części ułamkowej.
+
+### Wyniki mapowania STAR (Ćwiczenie 3.8)
+Zbudowałam indeks STAR w katalogu `~/analiza2026/wyniki/blok3/star_index` i zmapowałam wszystkie sześć próbek przyciętych odczytów skryptem `blok3/skrypty/mapuj_star.sh` (z wykorzystaniem `--outTmpDir /tmp/star_${s}` ze względu na brak obsługi plików FIFO we współdzielonym katalogu Vagranta). Całkowity odsetek zmapowanych par odczytów wyniósł 99,95%–99,96% dla wszystkich bibliotek. Szczegółowe porównanie wyników HISAT2 i STAR umieściłam w pliku `blok3/wnioski_mapowanie.md`.
