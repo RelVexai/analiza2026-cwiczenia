@@ -137,5 +137,5 @@ Parametry indeksu STAR (`~/analiza2026/wyniki/blok3/star_index`):
 - `--sjdbOverhang 99`: po przycięciu programem `fastp` długości odczytów mieszczą się w przedziale 50–100 pz, więc dla maksymalnej długości 100 pz przyjęłam $100 - 1 = 99$.
 - `--genomeSAindexNbases 11`: długość połączonej referencji wynosi $L = 50\,901\,224\text{ pz}$, co daje $\min(14, \log_2(L)/2 - 1) = 11,8006$, czyli 11 po odrzuceniu części ułamkowej.
 
-### Wyniki mapowania STAR (Ćwiczenie 3.8)
+### Wyniki mapowania STAR
 Zbudowałam indeks STAR w katalogu `~/analiza2026/wyniki/blok3/star_index` i zmapowałam wszystkie sześć próbek przyciętych odczytów skryptem `blok3/skrypty/mapuj_star.sh` (z wykorzystaniem `--outTmpDir /tmp/star_${s}` ze względu na brak obsługi plików FIFO we współdzielonym katalogu Vagranta). Całkowity odsetek zmapowanych par odczytów wyniósł 99,95%–99,96% dla wszystkich bibliotek. Szczegółowe porównanie wyników HISAT2 i STAR umieściłam w pliku `blok3/wnioski_mapowanie.md`.
